@@ -1,8 +1,6 @@
 package com.example.recipesapp.ui.recipes.recipe
 
-import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -66,8 +64,8 @@ class RecipeFragment : Fragment() {
             }
 
             binding.tvHeaderTitle.text = recipe.title
+            binding.ivHeader.setImageDrawable(state.recipeImage)
             if (!recipeInitialized) {
-                loadRecipeImage(recipe)
                 initRecycler(recipe)
                 recipeInitialized = true
             }
@@ -85,17 +83,6 @@ class RecipeFragment : Fragment() {
             rvIngredients.isVisible = visible
             tvMethodTitle.isVisible = visible
             rvMethod.isVisible = visible
-        }
-    }
-
-    private fun loadRecipeImage(recipeData: Recipe) {
-        try {
-            requireContext().assets.open(recipeData.imageUrl).use { inputStream ->
-                val drawable = Drawable.createFromStream(inputStream, recipeData.imageUrl)
-                binding.ivHeader.setImageDrawable(drawable)
-            }
-        } catch (e: Exception) {
-            Log.e("RecipeFragment", "Error loading recipe image: ${recipeData.imageUrl}", e)
         }
     }
 
