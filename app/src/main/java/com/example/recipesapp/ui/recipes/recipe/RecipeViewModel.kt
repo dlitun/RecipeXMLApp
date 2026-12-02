@@ -1,24 +1,43 @@
 package com.example.recipesapp.ui.recipes.recipe
 
-import android.util.Log
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
+import com.example.recipesapp.data.STUB
+import com.example.recipesapp.data.getFavorites
+import com.example.recipesapp.data.saveFavorites
 import com.example.recipesapp.model.Recipe
 
-class RecipeViewModel : ViewModel() {
+class RecipeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _recipeState = MutableLiveData<RecipeState>()
+    private val _recipeState = MutableLiveData(RecipeState())
     val recipeState: LiveData<RecipeState> = _recipeState
 
-    init {
-        Log.println(Log.INFO, "RA22Recipe", "RecipeViewModel init")
-        _recipeState.value = RecipeState(isFavorite = true)
+    fun loadRecipe(recipeId: Int) {
+        // TODO: load from network
+        val recipe = STUB.getRecipeById(recipeId)
+        val isFavorite = recipe != null && recipeId.toString() in getApplication<Application>().getFavorites()
+        val portionsCount = _recipeState.value?.portionsCount ?: 1
+        _recipeState.value = RecipeState(recipe, isFavorite, portionsCount)
+    }
+
+    fun onFavoritesClicked() {
+        val currentState = _recipeState.value ?: return
+        val recipeId = currentState.recipe?.id?.toString() ?: return
+        val application = getApplication<Application>()
+        val favorites = application.getFavorites()
+        val isFavorite = !favorites.remove(recipeId)
+        if (isFavorite) {
+            favorites.add(recipeId)
+        }
+        application.saveFavorites(favorites)
+        _recipeState.value = currentState.copy(isFavorite = isFavorite)
     }
 
     data class RecipeState(
         val recipe: Recipe? = null,
         val isFavorite: Boolean = false,
-        val portions: Int = 1
+        val portionsCount: Int = 1
     )
 }

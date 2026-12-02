@@ -18,4 +18,5 @@
     <string name="default_portions_count">1</string>
     <string name="title_method">Способ приготовления</string>
 
+    <string name="recipe_unavailable">Рецепт недоступен</string>
 </resources>
