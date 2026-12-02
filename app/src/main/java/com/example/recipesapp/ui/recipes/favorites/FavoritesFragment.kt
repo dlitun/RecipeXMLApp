@@ -1,4 +1,4 @@
-package com.example.recipesapp
+package com.example.recipesapp.ui.recipes.favorites
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -6,7 +6,11 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.example.recipesapp.data.STUB
+import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.databinding.FragmentFavoritesBinding
+import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
+import com.example.recipesapp.ui.recipes.recipelist.RecipesListAdapter
 
 class FavoritesFragment : Fragment() {
 

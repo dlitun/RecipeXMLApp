@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="@color/main_background_color"
     android:fillViewport="true"
-    tools:context=".RecipeFragment">
+    tools:context=".ui.recipes.recipe.RecipeFragment">
 
     <LinearLayout
         android:layout_width="match_parent"

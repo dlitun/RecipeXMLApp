@@ -1,4 +1,4 @@
-package com.example.recipesapp
+package com.example.recipesapp.ui.recipes.recipelist
 
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -7,7 +7,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.example.recipesapp.R
+import com.example.recipesapp.data.STUB
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
+import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
 
 class RecipesListFragment : Fragment() {
 
