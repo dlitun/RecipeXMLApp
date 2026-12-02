@@ -1,7 +1,6 @@
 package com.example.recipesapp.ui.recipes.recipe
 
 import android.graphics.drawable.Drawable
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -9,12 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recipesapp.R
-import com.example.recipesapp.data.getFavorites
-import com.example.recipesapp.data.saveFavorites
 import com.example.recipesapp.databinding.FragmentRecipeBinding
 import com.example.recipesapp.model.Recipe
 import com.google.android.material.divider.MaterialDividerItemDecoration
@@ -22,14 +20,21 @@ import com.google.android.material.divider.MaterialDividerItemDecoration
 class RecipeFragment : Fragment() {
 
     companion object {
-        const val ARG_RECIPE = "ARG_RECIPE"
+        const val ARG_RECIPE_ID = "ARG_RECIPE_ID"
     }
 
-    private var recipe: Recipe? = null
     private val viewModel: RecipeViewModel by viewModels()
 
     private var _binding: FragmentRecipeBinding? = null
     private val binding get() = _binding ?: error("FragmentRecipeBinding is null")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val args = arguments
+        if (args != null && args.containsKey(ARG_RECIPE_ID)) {
+            viewModel.loadRecipe(args.getInt(ARG_RECIPE_ID))
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -43,37 +48,47 @@ class RecipeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        recipe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arguments?.getParcelable(ARG_RECIPE, Recipe::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            arguments?.getParcelable(ARG_RECIPE)
-        }
-
         initUI()
-        initRecycler()
-
-        viewModel.recipeState.observe(viewLifecycleOwner) { state ->
-            Log.println(Log.INFO, "RA22Recipe", "isFavorite=${state.isFavorite}")
-        }
     }
 
     private fun initUI() {
-        val recipeData = recipe ?: return
-        binding.tvHeaderTitle.text = recipeData.title
-
-        val recipeId = recipeData.id.toString()
-        updateFavoriteButton(recipeId in requireContext().getFavorites())
         binding.btnToggleFavorite.setOnClickListener {
-            val favorites = requireContext().getFavorites()
-            val isFavorite = !favorites.remove(recipeId)
-            if (isFavorite) {
-                favorites.add(recipeId)
-            }
-            requireContext().saveFavorites(favorites)
-            updateFavoriteButton(isFavorite)
+            viewModel.onFavoritesClicked()
         }
 
+        var recipeInitialized = false
+        viewModel.recipeState.observe(viewLifecycleOwner) { state ->
+            val recipe = state.recipe
+            setRecipeContentVisible(recipe != null)
+            if (recipe == null) {
+                binding.tvHeaderTitle.setText(R.string.recipe_unavailable)
+                return@observe
+            }
+
+            binding.tvHeaderTitle.text = recipe.title
+            if (!recipeInitialized) {
+                loadRecipeImage(recipe)
+                initRecycler(recipe)
+                recipeInitialized = true
+            }
+            updateFavoriteButton(state.isFavorite)
+        }
+    }
+
+    private fun setRecipeContentVisible(visible: Boolean) {
+        with(binding) {
+            ivHeader.isVisible = visible
+            btnToggleFavorite.isVisible = visible
+            tvIngredientsTitle.isVisible = visible
+            portionsRow.isVisible = visible
+            sbPortions.isVisible = visible
+            rvIngredients.isVisible = visible
+            tvMethodTitle.isVisible = visible
+            rvMethod.isVisible = visible
+        }
+    }
+
+    private fun loadRecipeImage(recipeData: Recipe) {
         try {
             requireContext().assets.open(recipeData.imageUrl).use { inputStream ->
                 val drawable = Drawable.createFromStream(inputStream, recipeData.imageUrl)
@@ -95,15 +110,16 @@ class RecipeFragment : Fragment() {
         }
     }
 
-    private fun initRecycler() {
-        val recipeData = recipe ?: return
-
+    private fun initRecycler(recipeData: Recipe) {
         val ingredientsAdapter = IngredientsAdapter(recipeData.ingredients)
         binding.rvIngredients.adapter = ingredientsAdapter
         binding.rvMethod.adapter = MethodAdapter(recipeData.method)
 
         val portionsSeekBar = binding.sbPortions
         binding.tvPortionsCount.text = portionsSeekBar.progress.toString()
+        if (portionsSeekBar.progress != 1) {
+            ingredientsAdapter.updateIngredients(portionsSeekBar.progress)
+        }
         portionsSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(
                 seekBar: SeekBar?,
