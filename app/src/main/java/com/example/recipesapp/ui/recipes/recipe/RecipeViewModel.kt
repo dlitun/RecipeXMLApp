@@ -1,6 +1,8 @@
 package com.example.recipesapp.ui.recipes.recipe
 
 import android.app.Application
+import android.graphics.drawable.Drawable
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -17,9 +19,26 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     fun loadRecipe(recipeId: Int) {
         // TODO: load from network
         val recipe = STUB.getRecipeById(recipeId)
-        val isFavorite = recipe != null && recipeId.toString() in getApplication<Application>().getFavorites()
+        val application = getApplication<Application>()
+        val isFavorite = recipe != null && recipeId.toString() in application.getFavorites()
         val portionsCount = _recipeState.value?.portionsCount ?: 1
-        _recipeState.value = RecipeState(recipe, isFavorite, portionsCount)
+        val recipeImage = recipe?.let { loadRecipeImage(application, it.imageUrl) }
+        _recipeState.value = RecipeState(recipe, isFavorite, portionsCount, recipeImage)
+    }
+
+    private fun loadRecipeImage(application: Application, fileName: String): Drawable? {
+        return try {
+            val drawable = application.assets.open(fileName).use { inputStream ->
+                Drawable.createFromStream(inputStream, fileName)
+            }
+            if (drawable == null) {
+                Log.e("RecipeViewModel", "Error decoding recipe image: $fileName")
+            }
+            drawable
+        } catch (e: Exception) {
+            Log.e("RecipeViewModel", "Error loading recipe image: $fileName", e)
+            null
+        }
     }
 
     fun onFavoritesClicked() {
@@ -38,6 +57,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     data class RecipeState(
         val recipe: Recipe? = null,
         val isFavorite: Boolean = false,
-        val portionsCount: Int = 1
+        val portionsCount: Int = 1,
+        val recipeImage: Drawable? = null
     )
 }
