@@ -41,6 +41,13 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun onPortionsChanged(portionsCount: Int) {
+        val currentState = _recipeState.value ?: return
+        if (portionsCount !in 1..5 || portionsCount == currentState.portionsCount) return
+
+        _recipeState.value = currentState.copy(portionsCount = portionsCount)
+    }
+
     fun onFavoritesClicked() {
         val currentState = _recipeState.value ?: return
         val recipeId = currentState.recipe?.id?.toString() ?: return
