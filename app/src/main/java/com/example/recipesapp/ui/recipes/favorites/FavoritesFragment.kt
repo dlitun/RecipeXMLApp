@@ -6,13 +6,14 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import com.example.recipesapp.data.STUB
-import com.example.recipesapp.data.getFavorites
+import androidx.fragment.app.viewModels
 import com.example.recipesapp.databinding.FragmentFavoritesBinding
 import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
 import com.example.recipesapp.ui.recipes.recipelist.RecipesListAdapter
 
 class FavoritesFragment : Fragment() {
+
+    private val viewModel: FavoritesViewModel by viewModels()
 
     private var _binding: FragmentFavoritesBinding? = null
     private val binding get() = _binding ?: error("FragmentFavoritesBinding is null")
@@ -28,13 +29,16 @@ class FavoritesFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initRecycler()
+        viewModel.state.observe(viewLifecycleOwner, ::renderState)
     }
 
-    private fun initRecycler() {
-        val recipeIds = requireContext().getFavorites().mapNotNull { it.toIntOrNull() }.toSet()
-        val recipes = STUB.getRecipesByIds(recipeIds)
-        val adapter = RecipesListAdapter(recipes)
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshFavorites()
+    }
+
+    private fun renderState(state: FavoritesViewModel.FavoritesState) {
+        val adapter = RecipesListAdapter(state.recipes)
 
         adapter.setOnItemClickListener(object : RecipesListAdapter.OnItemClickListener {
             override fun onItemClick(recipeId: Int) {
@@ -43,8 +47,8 @@ class FavoritesFragment : Fragment() {
         })
 
         binding.rvFavorites.adapter = adapter
-        binding.rvFavorites.isVisible = recipes.isNotEmpty()
-        binding.tvFavoritesEmpty.isVisible = recipes.isEmpty()
+        binding.rvFavorites.isVisible = state.recipes.isNotEmpty()
+        binding.tvFavoritesEmpty.isVisible = state.recipes.isEmpty()
     }
 
     override fun onDestroyView() {
