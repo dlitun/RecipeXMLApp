@@ -54,22 +54,22 @@ class RecipeFragment : Fragment() {
         }
 
         val portionsSeekBar = binding.sbPortions
-        portionsSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser) {
-                    viewModel.onPortionsChanged(progress)
-                }
-            }
+        portionsSeekBar.setOnSeekBarChangeListener(
+            PortionSeekBarListener { progress -> viewModel.onPortionsChanged(progress) }
+        )
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+        val ingredientsAdapter = IngredientsAdapter()
+        val methodAdapter = MethodAdapter()
+        binding.rvIngredients.adapter = ingredientsAdapter
+        binding.rvMethod.adapter = methodAdapter
+        addDivider(binding.rvIngredients)
+        addDivider(binding.rvMethod)
 
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        var ingredientsAdapter: IngredientsAdapter? = null
         viewModel.recipeState.observe(viewLifecycleOwner) { state ->
             val recipe = state.recipe
             setRecipeContentVisible(recipe != null)
+            ingredientsAdapter.dataSet = recipe?.ingredients.orEmpty()
+            methodAdapter.dataSet = recipe?.method.orEmpty()
             if (recipe == null) {
                 binding.tvHeaderTitle.setText(R.string.recipe_unavailable)
                 return@observe
@@ -77,16 +77,9 @@ class RecipeFragment : Fragment() {
 
             binding.tvHeaderTitle.text = recipe.title
             binding.ivHeader.setImageDrawable(state.recipeImage)
-            val adapter = ingredientsAdapter ?: IngredientsAdapter(recipe.ingredients).also {
-                ingredientsAdapter = it
-                binding.rvIngredients.adapter = it
-                binding.rvMethod.adapter = MethodAdapter(recipe.method)
-                addDivider(binding.rvIngredients)
-                addDivider(binding.rvMethod)
-            }
             binding.tvPortionsCount.text = state.portionsCount.toString()
             portionsSeekBar.progress = state.portionsCount
-            adapter.updateIngredients(state.portionsCount)
+            ingredientsAdapter.updateIngredients(state.portionsCount)
             updateFavoriteButton(state.isFavorite)
         }
     }
@@ -134,4 +127,19 @@ class RecipeFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
+}
+
+private class PortionSeekBarListener(
+    private val onChangeIngredients: (Int) -> Unit
+) : SeekBar.OnSeekBarChangeListener {
+
+    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+        if (fromUser) {
+            onChangeIngredients(progress)
+        }
+    }
+
+    override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+
+    override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
 }

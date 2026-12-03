@@ -9,8 +9,15 @@ import com.example.recipesapp.databinding.ItemIngredientBinding
 import com.example.recipesapp.model.Ingredient
 
 class IngredientsAdapter(
-    private val dataSet: List<Ingredient>
+    dataSet: List<Ingredient> = emptyList()
 ) : RecyclerView.Adapter<IngredientsAdapter.ViewHolder>() {
+
+    var dataSet: List<Ingredient> = dataSet
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
+        }
 
     private var quantity = 1
 
@@ -52,8 +59,11 @@ class IngredientsAdapter(
     }
 
     fun updateIngredients(progress: Int) {
+        if (quantity == progress) return
         quantity = progress
-        notifyDataSetChanged()
+        if (itemCount > 0) {
+            notifyItemRangeChanged(0, itemCount)
+        }
     }
 
     override fun getItemCount(): Int = dataSet.size
