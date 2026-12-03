@@ -1,14 +1,12 @@
 package com.example.recipesapp.ui.recipes.recipelist
 
-import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import com.example.recipesapp.R
-import com.example.recipesapp.data.STUB
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
 import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
 
@@ -20,9 +18,7 @@ class RecipesListFragment : Fragment() {
         const val ARG_CATEGORY_IMAGE_URL = "ARG_CATEGORY_IMAGE_URL"
     }
 
-    private var categoryId: Int? = null
-    private var categoryName: String? = null
-    private var categoryImageUrl: String? = null
+    private val viewModel: RecipesListViewModel by viewModels()
 
     private var _binding: FragmentRecipesListBinding? = null
     private val binding get() = _binding ?: error("FragmentRecipesListBinding is null")
@@ -38,31 +34,19 @@ class RecipesListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        categoryId = arguments?.getInt(ARG_CATEGORY_ID)
-        categoryName = arguments?.getString(ARG_CATEGORY_NAME)
-        categoryImageUrl = arguments?.getString(ARG_CATEGORY_IMAGE_URL)
-
-        initHeader()
-        initRecycler()
+        viewModel.state.observe(viewLifecycleOwner, ::renderState)
+        val args = arguments
+        viewModel.loadRecipes(
+            categoryId = args?.takeIf { it.containsKey(ARG_CATEGORY_ID) }?.getInt(ARG_CATEGORY_ID),
+            categoryName = args?.getString(ARG_CATEGORY_NAME),
+            categoryImageUrl = args?.getString(ARG_CATEGORY_IMAGE_URL)
+        )
     }
 
-    private fun initHeader() {
-        binding.tvHeaderTitle.text = categoryName ?: getString(R.string.title_recipes)
-
-        val imageName = categoryImageUrl ?: return
-        try {
-            requireContext().assets.open(imageName).use { inputStream ->
-                val drawable = Drawable.createFromStream(inputStream, imageName)
-                binding.ivHeader.setImageDrawable(drawable)
-            }
-        } catch (e: Exception) {
-            Log.e("RecipesListFragment", "Error loading header image: $imageName", e)
-        }
-    }
-
-    private fun initRecycler() {
-        val recipes = STUB.getRecipesByCategoryId(categoryId ?: -1)
-        val adapter = RecipesListAdapter(recipes)
+    private fun renderState(state: RecipesListViewModel.RecipesListState) {
+        binding.tvHeaderTitle.text = state.categoryName ?: getString(R.string.title_recipes)
+        binding.ivHeader.setImageDrawable(state.categoryImage)
+        val adapter = RecipesListAdapter(state.recipes)
 
         adapter.setOnItemClickListener(object : RecipesListAdapter.OnItemClickListener {
             override fun onItemClick(recipeId: Int) {

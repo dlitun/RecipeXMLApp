@@ -7,12 +7,15 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.fragment.app.replace
+import androidx.fragment.app.viewModels
 import com.example.recipesapp.R
-import com.example.recipesapp.data.STUB
 import com.example.recipesapp.databinding.FragmentListCategoriesBinding
+import com.example.recipesapp.model.Category
 import com.example.recipesapp.ui.recipes.recipelist.RecipesListFragment
 
 class CategoriesListFragment : Fragment() {
+
+    private val viewModel: CategoriesListViewModel by viewModels()
 
     private var _binding: FragmentListCategoriesBinding? = null
     private val binding get() = _binding ?: error("FragmentListCategoriesBinding is null")
@@ -28,31 +31,29 @@ class CategoriesListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initRecycler()
+        viewModel.state.observe(viewLifecycleOwner) { state ->
+            renderCategories(state.categories)
+        }
+        viewModel.loadCategories()
     }
 
-    private fun initRecycler() {
-        val categories = STUB.getCategories()
+    private fun renderCategories(categories: List<Category>) {
         val categoriesAdapter = CategoriesListAdapter(categories)
 
         categoriesAdapter.setOnItemClickListener(object : CategoriesListAdapter.OnItemClickListener {
             override fun onItemClick(categoryId: Int) {
-                openRecipesByCategoryId(categoryId)
+                categories.find { it.id == categoryId }?.let(::openRecipesByCategory)
             }
         })
 
         binding.rvCategories.adapter = categoriesAdapter
     }
 
-    private fun openRecipesByCategoryId(categoryId: Int) {
-        val category = STUB.getCategories().find { it.id == categoryId }
-        val categoryName = category?.title
-        val categoryImageUrl = category?.imageUrl
-
+    private fun openRecipesByCategory(category: Category) {
         val bundle = Bundle().apply {
-            putInt(RecipesListFragment.ARG_CATEGORY_ID, categoryId)
-            putString(RecipesListFragment.ARG_CATEGORY_NAME, categoryName)
-            putString(RecipesListFragment.ARG_CATEGORY_IMAGE_URL, categoryImageUrl)
+            putInt(RecipesListFragment.ARG_CATEGORY_ID, category.id)
+            putString(RecipesListFragment.ARG_CATEGORY_NAME, category.title)
+            putString(RecipesListFragment.ARG_CATEGORY_IMAGE_URL, category.imageUrl)
         }
 
         parentFragmentManager.commit {
