@@ -5,13 +5,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.add
-import androidx.fragment.app.commit
-import androidx.fragment.app.replace
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.ActivityMainBinding
-import com.example.recipesapp.ui.categories.CategoriesListFragment
-import com.example.recipesapp.ui.recipes.favorites.FavoritesFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,26 +31,24 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHost.navController
+
         binding.btnCategories.setOnClickListener {
-            supportFragmentManager.commit {
-                setReorderingAllowed(true)
-                replace<CategoriesListFragment>(R.id.mainContainer)
-            }
+            navigateToSection(navController, R.id.categoriesListFragment)
         }
-
         binding.btnFavorites.setOnClickListener {
-            supportFragmentManager.commit {
-                setReorderingAllowed(true)
-                replace<FavoritesFragment>(R.id.mainContainer)
-            }
+            navigateToSection(navController, R.id.favoritesFragment)
         }
+    }
 
-        if (savedInstanceState == null) {
-            supportFragmentManager.commit {
-                setReorderingAllowed(true)
-                add<CategoriesListFragment>(R.id.mainContainer)
-            }
-        }
+    private fun navigateToSection(navController: NavController, destinationId: Int) {
+        if (navController.currentDestination?.id == destinationId) return
+
+        navController.navigate(destinationId, null, navOptions {
+            popUpTo(R.id.categoriesListFragment)
+            launchSingleTop = true
+        })
     }
 
     override fun onDestroy() {
