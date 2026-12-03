@@ -8,8 +8,15 @@ import com.example.recipesapp.R
 import com.example.recipesapp.databinding.ItemMethodStepBinding
 
 class MethodAdapter(
-    private val dataSet: List<String>
+    dataSet: List<String> = emptyList()
 ) : RecyclerView.Adapter<MethodAdapter.ViewHolder>() {
+
+    var dataSet: List<String> = dataSet
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
+        }
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val binding: ItemMethodStepBinding = ItemMethodStepBinding.bind(itemView)
