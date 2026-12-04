@@ -55,7 +55,10 @@ class CategoriesListFragment : Fragment() {
             putString(RecipesListFragment.ARG_CATEGORY_IMAGE_URL, category.imageUrl)
         }
 
-        findNavController().navigate(R.id.recipesListFragment, bundle)
+        findNavController().navigate(
+            R.id.action_categoriesListFragment_to_recipesListFragment,
+            bundle
+        )
     }
 
     override fun onDestroyView() {
