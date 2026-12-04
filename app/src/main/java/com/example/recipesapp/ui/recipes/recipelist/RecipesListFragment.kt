@@ -7,17 +7,13 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
 
 class RecipesListFragment : Fragment() {
 
-    companion object {
-        const val ARG_CATEGORY_ID = "ARG_CATEGORY_ID"
-        const val ARG_CATEGORY_NAME = "ARG_CATEGORY_NAME"
-        const val ARG_CATEGORY_IMAGE_URL = "ARG_CATEGORY_IMAGE_URL"
-    }
-
+    private val args: RecipesListFragmentArgs by navArgs()
     private val viewModel: RecipesListViewModel by viewModels()
 
     private var _binding: FragmentRecipesListBinding? = null
@@ -35,11 +31,11 @@ class RecipesListFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         viewModel.state.observe(viewLifecycleOwner, ::renderState)
-        val args = arguments
+        val category = args.category
         viewModel.loadRecipes(
-            categoryId = args?.takeIf { it.containsKey(ARG_CATEGORY_ID) }?.getInt(ARG_CATEGORY_ID),
-            categoryName = args?.getString(ARG_CATEGORY_NAME),
-            categoryImageUrl = args?.getString(ARG_CATEGORY_IMAGE_URL)
+            categoryId = category.id,
+            categoryName = category.title,
+            categoryImageUrl = category.imageUrl
         )
     }
 

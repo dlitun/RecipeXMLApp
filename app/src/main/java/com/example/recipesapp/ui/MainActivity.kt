@@ -42,7 +42,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.btnFavorites.setOnClickListener {
-            navigateToSection(navController, R.id.favoritesFragment)
+            if (navController.currentDestination?.id == R.id.categoriesListFragment) {
+                navController.navigate(R.id.action_categoriesListFragment_to_favoritesFragment)
+            } else {
+                navigateToSection(navController, R.id.favoritesFragment)
+            }
         }
     }
 
@@ -52,6 +56,12 @@ class MainActivity : AppCompatActivity() {
         navController.navigate(destinationId, null, navOptions {
             popUpTo(R.id.categoriesListFragment)
             launchSingleTop = true
+            if (destinationId == R.id.favoritesFragment) {
+                anim {
+                    popEnter = R.anim.slide_in_left
+                    popExit = R.anim.slide_out_right
+                }
+            }
         })
     }
 

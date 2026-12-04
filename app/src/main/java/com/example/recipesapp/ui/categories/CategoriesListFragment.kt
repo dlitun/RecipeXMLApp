@@ -7,10 +7,8 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
-import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentListCategoriesBinding
 import com.example.recipesapp.model.Category
-import com.example.recipesapp.ui.recipes.recipelist.RecipesListFragment
 
 class CategoriesListFragment : Fragment() {
 
@@ -41,24 +39,18 @@ class CategoriesListFragment : Fragment() {
 
         categoriesAdapter.setOnItemClickListener(object : CategoriesListAdapter.OnItemClickListener {
             override fun onItemClick(categoryId: Int) {
-                categories.find { it.id == categoryId }?.let(::openRecipesByCategory)
+                openRecipesByCategoryId(categoryId)
             }
         })
 
         binding.rvCategories.adapter = categoriesAdapter
     }
 
-    private fun openRecipesByCategory(category: Category) {
-        val bundle = Bundle().apply {
-            putInt(RecipesListFragment.ARG_CATEGORY_ID, category.id)
-            putString(RecipesListFragment.ARG_CATEGORY_NAME, category.title)
-            putString(RecipesListFragment.ARG_CATEGORY_IMAGE_URL, category.imageUrl)
-        }
-
-        findNavController().navigate(
-            R.id.action_categoriesListFragment_to_recipesListFragment,
-            bundle
-        )
+    private fun openRecipesByCategoryId(categoryId: Int) {
+        val category = viewModel.state.value?.categories?.find { it.id == categoryId }
+            ?: throw IllegalArgumentException("Category with ID $categoryId not found")
+        val direction = CategoriesListFragmentDirections.actionCategoriesListFragmentToRecipesListFragment(category)
+        findNavController().navigate(direction)
     }
 
     override fun onDestroyView() {
