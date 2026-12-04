@@ -3,21 +3,45 @@ package com.example.recipesapp.ui.recipes.recipelist
 import android.app.Application
 import android.graphics.drawable.Drawable
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.example.recipesapp.data.STUB
+import androidx.lifecycle.viewModelScope
+import com.example.recipesapp.R
+import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.model.Recipe
+import com.example.recipesapp.ui.recipeRequestDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class RecipesListViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = RecipesRepository()
+    private var loadJob: Job? = null
 
     private val _state = MutableLiveData<RecipesListState>()
     val state: LiveData<RecipesListState> = _state
 
     fun loadRecipes(categoryId: Int?, categoryName: String?, categoryImageUrl: String?) {
-        val recipes = categoryId?.let(STUB::getRecipesByCategoryId).orEmpty()
-        val categoryImage = categoryImageUrl?.let(::loadCategoryImage)
-        _state.value = RecipesListState(categoryName, categoryImage, recipes)
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val categoryImage = withContext(recipeRequestDispatcher) {
+                categoryImageUrl?.let(::loadCategoryImage)
+            }
+            _state.value = RecipesListState(categoryName, categoryImage, emptyList())
+            if (categoryId == null) return@launch
+
+            val recipes = withContext(recipeRequestDispatcher) {
+                repository.getRecipesByCategoryId(categoryId)
+            }
+            if (recipes == null) {
+                val application = getApplication<Application>()
+                Toast.makeText(application, R.string.data_load_error, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            _state.value = RecipesListState(categoryName, categoryImage, recipes)
+        }
     }
 
     private fun loadCategoryImage(fileName: String): Drawable? {

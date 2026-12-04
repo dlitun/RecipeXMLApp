@@ -61,6 +61,7 @@ class RecipeFragment : Fragment() {
             setRecipeContentVisible(recipe != null)
             ingredientsAdapter.dataSet = recipe?.ingredients.orEmpty()
             methodAdapter.dataSet = recipe?.method.orEmpty()
+            binding.tvHeaderTitle.isVisible = !state.isLoading
             if (recipe == null) {
                 binding.tvHeaderTitle.setText(R.string.recipe_unavailable)
                 return@observe
