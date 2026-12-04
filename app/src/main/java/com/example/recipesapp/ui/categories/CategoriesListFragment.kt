@@ -9,6 +9,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.example.recipesapp.databinding.FragmentListCategoriesBinding
 import com.example.recipesapp.model.Category
+import com.example.recipesapp.ui.loadWhileResumed
 
 class CategoriesListFragment : Fragment() {
 
@@ -31,7 +32,7 @@ class CategoriesListFragment : Fragment() {
         viewModel.state.observe(viewLifecycleOwner) { state ->
             renderCategories(state.categories)
         }
-        viewModel.loadCategories()
+        loadWhileResumed(viewModel.loadErrors, viewModel::loadCategories)
     }
 
     private fun renderCategories(categories: List<Category>) {

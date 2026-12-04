@@ -13,6 +13,7 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipeBinding
+import com.example.recipesapp.ui.loadWhileResumed
 import com.google.android.material.divider.MaterialDividerItemDecoration
 
 class RecipeFragment : Fragment() {
@@ -35,8 +36,8 @@ class RecipeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        viewModel.loadRecipe(args.recipeId)
         initUI()
+        loadWhileResumed(viewModel.loadErrors) { viewModel.loadRecipe(args.recipeId) }
     }
 
     private fun initUI() {
@@ -61,6 +62,7 @@ class RecipeFragment : Fragment() {
             setRecipeContentVisible(recipe != null)
             ingredientsAdapter.dataSet = recipe?.ingredients.orEmpty()
             methodAdapter.dataSet = recipe?.method.orEmpty()
+            binding.tvHeaderTitle.isVisible = !state.isLoading
             if (recipe == null) {
                 binding.tvHeaderTitle.setText(R.string.recipe_unavailable)
                 return@observe
