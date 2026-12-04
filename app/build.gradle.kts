@@ -44,6 +44,8 @@ android {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp.client)
+    implementation(libs.okhttp.logging.interceptor)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.navigation.fragment)
     implementation(libs.androidx.core.ktx)
