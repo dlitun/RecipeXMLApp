@@ -35,7 +35,11 @@ class MainActivity : AppCompatActivity() {
         val navController = navHost.navController
 
         binding.btnCategories.setOnClickListener {
-            navigateToSection(navController, R.id.categoriesListFragment)
+            if (navController.currentDestination?.id == R.id.favoritesFragment) {
+                navController.navigate(R.id.action_favoritesFragment_to_categoriesListFragment)
+            } else {
+                navigateToSection(navController, R.id.categoriesListFragment)
+            }
         }
         binding.btnFavorites.setOnClickListener {
             navigateToSection(navController, R.id.favoritesFragment)

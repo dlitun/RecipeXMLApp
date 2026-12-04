@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipeBinding
@@ -16,22 +17,11 @@ import com.google.android.material.divider.MaterialDividerItemDecoration
 
 class RecipeFragment : Fragment() {
 
-    companion object {
-        const val ARG_RECIPE_ID = "ARG_RECIPE_ID"
-    }
-
+    private val args: RecipeFragmentArgs by navArgs()
     private val viewModel: RecipeViewModel by viewModels()
 
     private var _binding: FragmentRecipeBinding? = null
     private val binding get() = _binding ?: error("FragmentRecipeBinding is null")
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val args = arguments
-        if (args != null && args.containsKey(ARG_RECIPE_ID)) {
-            viewModel.loadRecipe(args.getInt(ARG_RECIPE_ID))
-        }
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,6 +35,7 @@ class RecipeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        viewModel.loadRecipe(args.recipeId)
         initUI()
     }
 

@@ -7,8 +7,8 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import com.example.recipesapp.databinding.FragmentFavoritesBinding
-import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
 import com.example.recipesapp.ui.recipes.recipelist.RecipesListAdapter
 
 class FavoritesFragment : Fragment() {
@@ -42,7 +42,8 @@ class FavoritesFragment : Fragment() {
 
         adapter.setOnItemClickListener(object : RecipesListAdapter.OnItemClickListener {
             override fun onItemClick(recipeId: Int) {
-                openRecipeByRecipeId(recipeId)
+                val direction = FavoritesFragmentDirections.actionFavoritesFragmentToRecipeFragment(recipeId)
+                findNavController().navigate(direction)
             }
         })
 

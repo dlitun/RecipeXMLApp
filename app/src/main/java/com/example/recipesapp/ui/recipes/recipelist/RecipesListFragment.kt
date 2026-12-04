@@ -6,9 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
-import com.example.recipesapp.ui.recipes.openRecipeByRecipeId
 
 class RecipesListFragment : Fragment() {
 
@@ -50,7 +50,8 @@ class RecipesListFragment : Fragment() {
 
         adapter.setOnItemClickListener(object : RecipesListAdapter.OnItemClickListener {
             override fun onItemClick(recipeId: Int) {
-                openRecipeByRecipeId(recipeId)
+                val direction = RecipesListFragmentDirections.actionRecipesListFragmentToRecipeFragment(recipeId)
+                findNavController().navigate(direction)
             }
         })
 
