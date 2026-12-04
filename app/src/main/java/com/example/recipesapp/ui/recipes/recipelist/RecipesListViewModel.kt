@@ -3,45 +3,45 @@ package com.example.recipesapp.ui.recipes.recipelist
 import android.app.Application
 import android.graphics.drawable.Drawable
 import android.util.Log
-import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.recipesapp.R
 import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.model.Recipe
 import com.example.recipesapp.ui.recipeRequestDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class RecipesListViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = RecipesRepository()
     private var loadJob: Job? = null
+    private val _loadErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val loadErrors = _loadErrors.asSharedFlow()
 
     private val _state = MutableLiveData<RecipesListState>()
     val state: LiveData<RecipesListState> = _state
 
-    fun loadRecipes(categoryId: Int?, categoryName: String?, categoryImageUrl: String?) {
+    fun loadRecipes(categoryId: Int?, categoryName: String?, categoryImageUrl: String?): Job {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            val categoryImage = withContext(recipeRequestDispatcher) {
-                categoryImageUrl?.let(::loadCategoryImage)
-            }
-            _state.value = RecipesListState(categoryName, categoryImage, emptyList())
-            if (categoryId == null) return@launch
-
-            val recipes = withContext(recipeRequestDispatcher) {
-                repository.getRecipesByCategoryId(categoryId)
+        return viewModelScope.launch {
+            val (recipes, categoryImage) = withContext(recipeRequestDispatcher) {
+                val image = categoryImageUrl?.let(::loadCategoryImage)
+                val recipes = if (categoryId == null) {
+                    emptyList()
+                } else {
+                    repository.getRecipesByCategoryId(categoryId)
+                }
+                recipes to image
             }
             if (recipes == null) {
-                val application = getApplication<Application>()
-                Toast.makeText(application, R.string.data_load_error, Toast.LENGTH_SHORT).show()
-                return@launch
+                _loadErrors.tryEmit(Unit)
             }
-            _state.value = RecipesListState(categoryName, categoryImage, recipes)
-        }
+            _state.value = RecipesListState(categoryName, categoryImage, recipes.orEmpty())
+        }.also { loadJob = it }
     }
 
     private fun loadCategoryImage(fileName: String): Drawable? {

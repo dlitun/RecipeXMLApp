@@ -3,18 +3,18 @@ package com.example.recipesapp.ui.recipes.recipe
 import android.app.Application
 import android.graphics.drawable.Drawable
 import android.util.Log
-import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.recipesapp.R
 import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.data.saveFavorites
 import com.example.recipesapp.model.Recipe
 import com.example.recipesapp.ui.recipeRequestDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -22,13 +22,15 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repository = RecipesRepository()
     private var loadJob: Job? = null
+    private val _loadErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val loadErrors = _loadErrors.asSharedFlow()
 
     private val _recipeState = MutableLiveData(RecipeState(isLoading = true))
     val recipeState: LiveData<RecipeState> = _recipeState
 
-    fun loadRecipe(recipeId: Int) {
+    fun loadRecipe(recipeId: Int): Job {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        return viewModelScope.launch {
             val application = getApplication<Application>()
             val (recipe, recipeImage) = withContext(recipeRequestDispatcher) {
                 val recipe = repository.getRecipeById(recipeId)
@@ -36,12 +38,12 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
                 recipe to image
             }
             if (recipe == null) {
-                Toast.makeText(application, R.string.data_load_error, Toast.LENGTH_SHORT).show()
+                _loadErrors.tryEmit(Unit)
             }
             val isFavorite = recipe != null && recipeId.toString() in application.getFavorites()
             val portionsCount = _recipeState.value?.portionsCount ?: 1
             _recipeState.value = RecipeState(recipe, isFavorite, portionsCount, recipeImage)
-        }
+        }.also { loadJob = it }
     }
 
     private fun loadRecipeImage(application: Application, fileName: String): Drawable? {

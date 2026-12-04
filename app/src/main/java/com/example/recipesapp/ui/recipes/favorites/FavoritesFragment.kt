@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.example.recipesapp.databinding.FragmentFavoritesBinding
+import com.example.recipesapp.ui.loadWhileResumed
 import com.example.recipesapp.ui.recipes.recipelist.RecipesListAdapter
 
 class FavoritesFragment : Fragment() {
@@ -30,11 +31,7 @@ class FavoritesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         viewModel.state.observe(viewLifecycleOwner, ::renderState)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        viewModel.refreshFavorites()
+        loadWhileResumed(viewModel.loadErrors, viewModel::refreshFavorites)
     }
 
     private fun renderState(state: FavoritesViewModel.FavoritesState) {

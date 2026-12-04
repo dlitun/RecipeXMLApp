@@ -3,6 +3,7 @@ package com.example.recipesapp.data
 import android.util.Log
 import com.example.recipesapp.model.Category
 import com.example.recipesapp.model.Recipe
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -13,22 +14,31 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 class RecipesRepository {
-    fun getCategories(): List<Category>? = execute(apiService.getCategories())
+    suspend fun getCategories(): List<Category>? = execute(apiService.getCategories())
 
-    fun getRecipesByCategoryId(categoryId: Int): List<Recipe>? =
+    suspend fun getRecipesByCategoryId(categoryId: Int): List<Recipe>? =
         execute(apiService.getRecipesByCategoryId(categoryId))
 
-    fun getRecipeById(recipeId: Int): Recipe? = execute(apiService.getRecipeById(recipeId))
+    suspend fun getRecipeById(recipeId: Int): Recipe? = execute(apiService.getRecipeById(recipeId))
 
-    fun getRecipesByIds(ids: Set<Int>): List<Recipe>? {
+    suspend fun getRecipesByIds(ids: Set<Int>): List<Recipe>? {
         if (ids.isEmpty()) return emptyList()
 
         return execute(apiService.getRecipesByIds(ids.joinToString(",")))
     }
 
-    private fun <T> execute(call: Call<T>): T? {
+    private suspend fun <T> execute(call: Call<T>): T? =
+        suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            if (continuation.isActive) {
+                continuation.resume(executeBlocking(call))
+            }
+        }
+
+    private fun <T> executeBlocking(call: Call<T>): T? {
         try {
             val response = call.execute()
             if (response.isSuccessful) return response.body()
@@ -36,7 +46,9 @@ class RecipesRepository {
             response.errorBody()?.close()
             Log.e(TAG, "Запрос завершился с HTTP ${response.code()}")
         } catch (e: IOException) {
-            Log.e(TAG, "Ошибка сети при запросе данных", e)
+            if (!call.isCanceled) {
+                Log.e(TAG, "Ошибка сети при запросе данных", e)
+            }
         } catch (e: SerializationException) {
             Log.e(TAG, "Ошибка десериализации ответа", e)
         }

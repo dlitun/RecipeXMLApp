@@ -10,6 +10,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
+import com.example.recipesapp.ui.loadWhileResumed
 
 class RecipesListFragment : Fragment() {
 
@@ -32,11 +33,13 @@ class RecipesListFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         viewModel.state.observe(viewLifecycleOwner, ::renderState)
         val category = args.category
-        viewModel.loadRecipes(
-            categoryId = category.id,
-            categoryName = category.title,
-            categoryImageUrl = category.imageUrl
-        )
+        loadWhileResumed(viewModel.loadErrors) {
+            viewModel.loadRecipes(
+                categoryId = category.id,
+                categoryName = category.title,
+                categoryImageUrl = category.imageUrl
+            )
+        }
     }
 
     private fun renderState(state: RecipesListViewModel.RecipesListState) {
