@@ -15,14 +15,21 @@ import com.example.recipesapp.model.Category
 import com.example.recipesapp.model.Recipe
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.logging.HttpLoggingInterceptor
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
     private val threadPool = Executors.newFixedThreadPool(10)
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .readTimeout(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
+        .build()
 
     private var _binding: ActivityMainBinding? = null
     private val binding
@@ -31,18 +38,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d(TAG, "Метод onCreate() выполняется на потоке: ${Thread.currentThread().name}")
-        Thread({
+        threadPool.execute {
             Log.d(TAG, "Выполняю запрос на потоке: ${Thread.currentThread().name}")
             try {
                 val categories = requestCategories()
-                val categoryIds = categories.map { it.id }
-                for (id in categoryIds) {
-                    threadPool.execute { requestRecipes(id) }
+                for (category in categories) {
+                    threadPool.execute { requestRecipes(category.id) }
                 }
             } finally {
                 threadPool.shutdown()
             }
-        }, "category-request").start()
+        }
 
         enableEdgeToEdge()
 
@@ -76,24 +82,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestCategories(): List<Category> {
         try {
-            val connection = URL(CATEGORIES_URL).openConnection() as HttpURLConnection
-            try {
-                connection.requestMethod = "GET"
-                connection.connectTimeout = REQUEST_TIMEOUT_MS
-                connection.readTimeout = REQUEST_TIMEOUT_MS
-
-                val status = connection.responseCode
-                if (status !in 200..299) {
-                    Log.e(TAG, "Запрос категорий завершился с HTTP $status")
+            val request = Request.Builder().url(CATEGORIES_URL).build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.e(TAG, "Запрос категорий завершился с HTTP ${response.code}")
                     return emptyList()
                 }
 
-                val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                Log.d(TAG, "Исходный JSON: $body")
-
+                val body = response.body?.string().orEmpty()
                 return apiJson.decodeFromString<List<Category>>(body)
-            } finally {
-                connection.disconnect()
             }
         } catch (e: IOException) {
             Log.e(TAG, "Ошибка запроса категорий", e)
@@ -105,38 +102,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestRecipes(categoryId: Int) {
         try {
-            val connection = URL("$CATEGORIES_URL/$categoryId/recipes")
-                .openConnection() as HttpURLConnection
-            try {
-                connection.requestMethod = "GET"
-                connection.connectTimeout = REQUEST_TIMEOUT_MS
-                connection.readTimeout = REQUEST_TIMEOUT_MS
-
-                val status = connection.responseCode
-                val isSuccessful = status in 200..299
-                val stream = if (isSuccessful) {
-                    connection.inputStream
-                } else {
-                    Log.e(TAG, "Запрос рецептов категории $categoryId завершился с HTTP $status")
-                    connection.errorStream
+            val request = Request.Builder().url("$CATEGORIES_URL/$categoryId/recipes").build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.e(TAG, "Запрос рецептов категории $categoryId завершился с HTTP ${response.code}")
+                    return
                 }
-                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: return
-                // Keep each entry below Logcat's byte limit, including multibyte characters.
-                var start = 0
-                do {
-                    var end = minOf(start + RESPONSE_LOG_CHUNK_SIZE, body.length)
-                    if (end < body.length && body[end - 1].isHighSurrogate()) {
-                        end--
-                    }
-                    Log.d(TAG, "Ответ для категории $categoryId: ${body.substring(start, end)}")
-                    start = end
-                } while (start < body.length)
 
-                if (isSuccessful) {
-                    apiJson.decodeFromString<List<Recipe>>(body)
-                }
-            } finally {
-                connection.disconnect()
+                val body = response.body?.string() ?: return
+                apiJson.decodeFromString<List<Recipe>>(body)
             }
         } catch (e: IOException) {
             Log.e(TAG, "Ошибка запроса рецептов категории $categoryId", e)
@@ -168,8 +142,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "MainActivity"
         const val CATEGORIES_URL = "https://recipes.aisprints.ru/api/category"
-        const val REQUEST_TIMEOUT_MS = 10_000
-        const val RESPONSE_LOG_CHUNK_SIZE = 1_000
+        const val REQUEST_TIMEOUT_MS = 10_000L
         val apiJson = Json { ignoreUnknownKeys = true }
     }
 }
