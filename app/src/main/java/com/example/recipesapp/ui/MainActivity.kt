@@ -12,6 +12,7 @@ import androidx.navigation.navOptions
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.ActivityMainBinding
 import com.example.recipesapp.model.Category
+import com.example.recipesapp.model.Recipe
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.IOException
@@ -90,7 +91,7 @@ class MainActivity : AppCompatActivity() {
                 val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 Log.d(TAG, "Исходный JSON: $body")
 
-                return categoryJson.decodeFromString<List<Category>>(body)
+                return apiJson.decodeFromString<List<Category>>(body)
             } finally {
                 connection.disconnect()
             }
@@ -112,7 +113,8 @@ class MainActivity : AppCompatActivity() {
                 connection.readTimeout = REQUEST_TIMEOUT_MS
 
                 val status = connection.responseCode
-                val stream = if (status in 200..299) {
+                val isSuccessful = status in 200..299
+                val stream = if (isSuccessful) {
                     connection.inputStream
                 } else {
                     Log.e(TAG, "Запрос рецептов категории $categoryId завершился с HTTP $status")
@@ -129,11 +131,17 @@ class MainActivity : AppCompatActivity() {
                     Log.d(TAG, "Ответ для категории $categoryId: ${body.substring(start, end)}")
                     start = end
                 } while (start < body.length)
+
+                if (isSuccessful) {
+                    apiJson.decodeFromString<List<Recipe>>(body)
+                }
             } finally {
                 connection.disconnect()
             }
         } catch (e: IOException) {
             Log.e(TAG, "Ошибка запроса рецептов категории $categoryId", e)
+        } catch (e: SerializationException) {
+            Log.e(TAG, "Ошибка десериализации рецептов категории $categoryId", e)
         }
     }
 
@@ -162,6 +170,6 @@ class MainActivity : AppCompatActivity() {
         const val CATEGORIES_URL = "https://recipes.aisprints.ru/api/category"
         const val REQUEST_TIMEOUT_MS = 10_000
         const val RESPONSE_LOG_CHUNK_SIZE = 1_000
-        val categoryJson = Json { ignoreUnknownKeys = true }
+        val apiJson = Json { ignoreUnknownKeys = true }
     }
 }
