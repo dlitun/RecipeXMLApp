@@ -8,13 +8,18 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.example.recipesapp.RecipeApplication
 import com.example.recipesapp.databinding.FragmentFavoritesBinding
+import com.example.recipesapp.di.FavoritesViewModelFactory
 import com.example.recipesapp.ui.loadWhileResumed
 import com.example.recipesapp.ui.recipes.recipelist.RecipesListAdapter
 
 class FavoritesFragment : Fragment() {
 
-    private val viewModel: FavoritesViewModel by viewModels()
+    private val viewModel: FavoritesViewModel by viewModels {
+        val application = requireActivity().application as RecipeApplication
+        FavoritesViewModelFactory(application.appContainer)
+    }
 
     private var _binding: FragmentFavoritesBinding? = null
     private val binding get() = _binding ?: error("FragmentFavoritesBinding is null")

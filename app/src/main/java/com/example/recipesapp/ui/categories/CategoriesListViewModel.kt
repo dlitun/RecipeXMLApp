@@ -1,7 +1,6 @@
 package com.example.recipesapp.ui.categories
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
@@ -12,8 +11,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-class CategoriesListViewModel(private val application: Application) : AndroidViewModel(application) {
-    private val repository = RecipesRepository()
+class CategoriesListViewModel(
+    private val repository: RecipesRepository
+) : ViewModel() {
     private var loadJob: Job? = null
     private val _loadErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val loadErrors = _loadErrors.asSharedFlow()
@@ -24,7 +24,7 @@ class CategoriesListViewModel(private val application: Application) : AndroidVie
     fun loadCategories(): Job {
         loadJob?.cancel()
         return viewModelScope.launch {
-            val cachedCategories = repository.getCategoriesFromCache(application)
+            val cachedCategories = repository.getCategoriesFromCache()
             if (cachedCategories.isNotEmpty()) {
                 _state.value = CategoriesListState(cachedCategories)
             }
@@ -36,7 +36,7 @@ class CategoriesListViewModel(private val application: Application) : AndroidVie
                 }
                 return@launch
             }
-            repository.saveCategoriesToCache(application, categories)
+            repository.saveCategoriesToCache(categories)
             _state.value = CategoriesListState(categories)
         }.also { loadJob = it }
     }

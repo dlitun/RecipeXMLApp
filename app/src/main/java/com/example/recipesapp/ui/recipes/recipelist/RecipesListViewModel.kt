@@ -1,7 +1,6 @@
 package com.example.recipesapp.ui.recipes.recipelist
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
@@ -13,8 +12,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-class RecipesListViewModel(private val application: Application) : AndroidViewModel(application) {
-    private val repository = RecipesRepository()
+class RecipesListViewModel(
+    private val repository: RecipesRepository
+) : ViewModel() {
     private var loadJob: Job? = null
     private val _loadErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val loadErrors = _loadErrors.asSharedFlow()
@@ -26,7 +26,7 @@ class RecipesListViewModel(private val application: Application) : AndroidViewMo
         loadJob?.cancel()
         return viewModelScope.launch {
             val cachedRecipes = categoryId?.let {
-                repository.getRecipesFromCache(application, it)
+                repository.getRecipesFromCache(it)
             }.orEmpty()
             val cachedState = RecipesListState(
                 categoryName = categoryName,
@@ -42,7 +42,7 @@ class RecipesListViewModel(private val application: Application) : AndroidViewMo
                 return@launch
             }
 
-            repository.saveRecipesToCache(application, categoryId, recipes)
+            repository.saveRecipesToCache(categoryId, recipes)
             _state.value = cachedState.copy(recipes = recipes)
         }.also { loadJob = it }
     }

@@ -8,36 +8,33 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Call
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
-class RecipesRepository {
+class RecipesRepository(
+    private val apiService: RecipeApiService,
+    private val categoriesDao: CategoriesDao,
+    private val recipesDao: RecipesDao,
+    private val applicationContext: Context
+) {
     suspend fun getCategories(): List<Category>? = execute(apiService.getCategories())
 
-    suspend fun getCategoriesFromCache(context: Context): List<Category> =
-        RecipesDatabase.getInstance(context).categoriesDao().getCategories()
+    suspend fun getCategoriesFromCache(): List<Category> = categoriesDao.getCategories()
 
-    suspend fun saveCategoriesToCache(context: Context, categories: List<Category>) {
-        RecipesDatabase.getInstance(context).categoriesDao().insertCategories(categories)
+    suspend fun saveCategoriesToCache(categories: List<Category>) {
+        categoriesDao.insertCategories(categories)
     }
 
     suspend fun getRecipesByCategoryId(categoryId: Int): List<Recipe>? =
         execute(apiService.getRecipesByCategoryId(categoryId))
 
-    suspend fun getRecipesFromCache(context: Context, categoryId: Int): List<Recipe> =
-        RecipesDatabase.getInstance(context).recipesDao()
+    suspend fun getRecipesFromCache(categoryId: Int): List<Recipe> =
+        recipesDao
             .getRecipes(categoryId)
             .map(CachedRecipe::toRecipe)
 
-    suspend fun saveRecipesToCache(context: Context, categoryId: Int, recipes: List<Recipe>) {
+    suspend fun saveRecipesToCache(categoryId: Int, recipes: List<Recipe>) {
         val cachedRecipes = recipes.mapIndexed { position, recipe ->
             CachedRecipe(
                 categoryId = categoryId,
@@ -50,75 +47,72 @@ class RecipesRepository {
             )
         }
         // Preserve any legacy favorites available in the old cache before replacing it.
-        importCachedFavorites(context)
-        RecipesDatabase.getInstance(context).recipesDao().replaceRecipes(categoryId, cachedRecipes)
+        importCachedFavorites()
+        recipesDao.replaceRecipes(categoryId, cachedRecipes)
     }
 
-    suspend fun getRecipeById(context: Context, recipeId: Int): Recipe? {
-        val dao = RecipesDatabase.getInstance(context).recipesDao()
-        val saved = dao.findSavedRecipe(recipeId)
+    suspend fun getRecipeById(recipeId: Int): Recipe? {
+        val saved = recipesDao.findSavedRecipe(recipeId)
         if (saved?.isFavorite == true) return saved.toRecipe()
 
-        val isLegacyFavorite = saved == null && recipeId in legacyFavoriteIds(context)
-        val cached = dao.findCachedRecipe(recipeId)?.toRecipe()
+        val isLegacyFavorite = saved == null && recipeId in legacyFavoriteIds()
+        val cached = recipesDao.findCachedRecipe(recipeId)?.toRecipe()
         val recipe = if (isLegacyFavorite && cached != null) {
             cached
         } else {
             execute(apiService.getRecipeById(recipeId)) ?: cached ?: saved?.toRecipe()
         }
         if (isLegacyFavorite && recipe?.id == recipeId) {
-            dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
-            removeLegacyFavoriteIds(context, setOf(recipeId))
+            recipesDao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+            removeLegacyFavoriteIds(setOf(recipeId))
         }
         return recipe
     }
 
-    suspend fun isFavorite(context: Context, recipeId: Int): Boolean =
-        RecipesDatabase.getInstance(context).recipesDao().findSavedRecipe(recipeId)?.isFavorite == true
+    suspend fun isFavorite(recipeId: Int): Boolean =
+        recipesDao.findSavedRecipe(recipeId)?.isFavorite == true
 
-    suspend fun toggleFavorite(context: Context, recipe: Recipe): Boolean =
-        RecipesDatabase.getInstance(context).recipesDao().toggleFavorite(recipe)
+    suspend fun toggleFavorite(recipe: Recipe): Boolean =
+        recipesDao.toggleFavorite(recipe)
 
-    suspend fun getFavoriteRecipes(context: Context): List<Recipe> =
-        RecipesDatabase.getInstance(context).recipesDao().getFavorites().map(SavedRecipe::toRecipe)
+    suspend fun getFavoriteRecipes(): List<Recipe> =
+        recipesDao.getFavorites().map(SavedRecipe::toRecipe)
 
-    suspend fun importCachedFavorites(context: Context): Set<Int> {
-        val dao = RecipesDatabase.getInstance(context).recipesDao()
+    suspend fun importCachedFavorites(): Set<Int> {
         val importedIds = mutableSetOf<Int>()
-        val pendingIds = legacyFavoriteIds(context)
+        val pendingIds = legacyFavoriteIds()
         for (id in pendingIds) {
-            if (dao.findSavedRecipe(id) == null) {
-                val recipe = dao.findCachedRecipe(id)?.toRecipe() ?: continue
-                dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+            if (recipesDao.findSavedRecipe(id) == null) {
+                val recipe = recipesDao.findCachedRecipe(id)?.toRecipe() ?: continue
+                recipesDao.importFavorite(SavedRecipe(recipe, isFavorite = true))
             }
             importedIds.add(id)
         }
-        removeLegacyFavoriteIds(context, importedIds)
+        removeLegacyFavoriteIds(importedIds)
         return pendingIds - importedIds
     }
 
-    suspend fun downloadLegacyFavorites(context: Context, pendingIds: Set<Int>): Boolean {
+    suspend fun downloadLegacyFavorites(pendingIds: Set<Int>): Boolean {
         if (pendingIds.isEmpty()) return true
 
-        val dao = RecipesDatabase.getInstance(context).recipesDao()
         val recipes = execute(apiService.getRecipesByIds(pendingIds.joinToString(","))) ?: return false
         val importedIds = mutableSetOf<Int>()
         for (recipe in recipes) {
             if (recipe.id in pendingIds) {
-                dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+                recipesDao.importFavorite(SavedRecipe(recipe, isFavorite = true))
                 importedIds.add(recipe.id)
             }
         }
-        removeLegacyFavoriteIds(context, importedIds)
+        removeLegacyFavoriteIds(importedIds)
         return importedIds.containsAll(pendingIds)
     }
 
-    private suspend fun legacyFavoriteIds(context: Context): Set<Int> =
-        withContext(Dispatchers.IO) { context.getLegacyFavoriteIds() }
+    private suspend fun legacyFavoriteIds(): Set<Int> =
+        withContext(Dispatchers.IO) { applicationContext.getLegacyFavoriteIds() }
 
-    private suspend fun removeLegacyFavoriteIds(context: Context, ids: Set<Int>) {
+    private suspend fun removeLegacyFavoriteIds(ids: Set<Int>) {
         if (ids.isNotEmpty()) {
-            withContext(Dispatchers.IO) { context.removeLegacyFavoriteIds(ids) }
+            withContext(Dispatchers.IO) { applicationContext.removeLegacyFavoriteIds(ids) }
         }
     }
 
@@ -151,23 +145,5 @@ class RecipesRepository {
 
     private companion object {
         const val TAG = "RecipesRepository"
-        const val BASE_URL = "https://recipes.aisprints.ru/api/"
-        const val REQUEST_TIMEOUT_MS = 10_000L
-
-        val apiService: RecipeApiService by lazy {
-            val httpClient = OkHttpClient.Builder()
-                .connectTimeout(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .readTimeout(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
-                .build()
-            val json = Json { ignoreUnknownKeys = true }
-
-            Retrofit.Builder()
-                .baseUrl(BASE_URL)
-                .client(httpClient)
-                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-                .build()
-                .create(RecipeApiService::class.java)
-        }
     }
 }
