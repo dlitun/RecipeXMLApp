@@ -6,14 +6,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.recipesapp.data.RecipesRepository
-import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.model.Recipe
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class FavoritesViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = RecipesRepository()
@@ -28,19 +25,23 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
         refreshJob?.cancel()
         return viewModelScope.launch {
             val application = getApplication<Application>()
-            val recipeIds = withContext(Dispatchers.IO) {
-                application.getFavorites().mapNotNull { it.toIntOrNull() }.toSet()
-            }
-            val recipes = repository.getRecipesByIds(recipeIds)
-            if (recipes == null) {
-                _loadErrors.tryEmit(Unit)
-                return@launch
-            }
-            val updatedState = FavoritesState(recipes)
-            if (_state.value != updatedState) {
-                _state.value = updatedState
+            val pendingIds = repository.importCachedFavorites(application)
+            updateFavorites(application)
+            if (pendingIds.isNotEmpty()) {
+                val importedAll = repository.downloadLegacyFavorites(application, pendingIds)
+                updateFavorites(application)
+                if (!importedAll && _state.value?.recipes.isNullOrEmpty()) {
+                    _loadErrors.tryEmit(Unit)
+                }
             }
         }.also { refreshJob = it }
+    }
+
+    private suspend fun updateFavorites(application: Application) {
+        val updatedState = FavoritesState(repository.getFavoriteRecipes(application))
+        if (_state.value != updatedState) {
+            _state.value = updatedState
+        }
     }
 
     data class FavoritesState(val recipes: List<Recipe>)

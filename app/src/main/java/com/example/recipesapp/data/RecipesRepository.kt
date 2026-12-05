@@ -49,15 +49,77 @@ class RecipesRepository {
                 imageUrl = recipe.imageUrl
             )
         }
+        // Preserve any legacy favorites available in the old cache before replacing it.
+        importCachedFavorites(context)
         RecipesDatabase.getInstance(context).recipesDao().replaceRecipes(categoryId, cachedRecipes)
     }
 
-    suspend fun getRecipeById(recipeId: Int): Recipe? = execute(apiService.getRecipeById(recipeId))
+    suspend fun getRecipeById(context: Context, recipeId: Int): Recipe? {
+        val dao = RecipesDatabase.getInstance(context).recipesDao()
+        val saved = dao.findSavedRecipe(recipeId)
+        if (saved?.isFavorite == true) return saved.toRecipe()
 
-    suspend fun getRecipesByIds(ids: Set<Int>): List<Recipe>? {
-        if (ids.isEmpty()) return emptyList()
+        val isLegacyFavorite = saved == null && recipeId in legacyFavoriteIds(context)
+        val cached = dao.findCachedRecipe(recipeId)?.toRecipe()
+        val recipe = if (isLegacyFavorite && cached != null) {
+            cached
+        } else {
+            execute(apiService.getRecipeById(recipeId)) ?: cached ?: saved?.toRecipe()
+        }
+        if (isLegacyFavorite && recipe?.id == recipeId) {
+            dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+            removeLegacyFavoriteIds(context, setOf(recipeId))
+        }
+        return recipe
+    }
 
-        return execute(apiService.getRecipesByIds(ids.joinToString(",")))
+    suspend fun isFavorite(context: Context, recipeId: Int): Boolean =
+        RecipesDatabase.getInstance(context).recipesDao().findSavedRecipe(recipeId)?.isFavorite == true
+
+    suspend fun toggleFavorite(context: Context, recipe: Recipe): Boolean =
+        RecipesDatabase.getInstance(context).recipesDao().toggleFavorite(recipe)
+
+    suspend fun getFavoriteRecipes(context: Context): List<Recipe> =
+        RecipesDatabase.getInstance(context).recipesDao().getFavorites().map(SavedRecipe::toRecipe)
+
+    suspend fun importCachedFavorites(context: Context): Set<Int> {
+        val dao = RecipesDatabase.getInstance(context).recipesDao()
+        val importedIds = mutableSetOf<Int>()
+        val pendingIds = legacyFavoriteIds(context)
+        for (id in pendingIds) {
+            if (dao.findSavedRecipe(id) == null) {
+                val recipe = dao.findCachedRecipe(id)?.toRecipe() ?: continue
+                dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+            }
+            importedIds.add(id)
+        }
+        removeLegacyFavoriteIds(context, importedIds)
+        return pendingIds - importedIds
+    }
+
+    suspend fun downloadLegacyFavorites(context: Context, pendingIds: Set<Int>): Boolean {
+        if (pendingIds.isEmpty()) return true
+
+        val dao = RecipesDatabase.getInstance(context).recipesDao()
+        val recipes = execute(apiService.getRecipesByIds(pendingIds.joinToString(","))) ?: return false
+        val importedIds = mutableSetOf<Int>()
+        for (recipe in recipes) {
+            if (recipe.id in pendingIds) {
+                dao.importFavorite(SavedRecipe(recipe, isFavorite = true))
+                importedIds.add(recipe.id)
+            }
+        }
+        removeLegacyFavoriteIds(context, importedIds)
+        return importedIds.containsAll(pendingIds)
+    }
+
+    private suspend fun legacyFavoriteIds(context: Context): Set<Int> =
+        withContext(Dispatchers.IO) { context.getLegacyFavoriteIds() }
+
+    private suspend fun removeLegacyFavoriteIds(context: Context, ids: Set<Int>) {
+        if (ids.isNotEmpty()) {
+            withContext(Dispatchers.IO) { context.removeLegacyFavoriteIds(ids) }
+        }
     }
 
     private suspend fun <T> execute(call: Call<T>): T? =
