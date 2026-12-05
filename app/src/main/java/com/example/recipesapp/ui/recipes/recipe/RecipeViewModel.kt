@@ -6,9 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.recipesapp.data.RecipesRepository
-import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.data.recipeImageUrl
-import com.example.recipesapp.data.saveFavorites
 import com.example.recipesapp.model.Recipe
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,11 +27,11 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         loadJob?.cancel()
         return viewModelScope.launch {
             val application = getApplication<Application>()
-            val recipe = repository.getRecipeById(recipeId)
+            val recipe = repository.getRecipeById(application, recipeId)
             if (recipe == null) {
                 _loadErrors.tryEmit(Unit)
             }
-            val isFavorite = recipe != null && recipeId.toString() in application.getFavorites()
+            val isFavorite = recipe != null && repository.isFavorite(application, recipeId)
             val portionsCount = _recipeState.value?.portionsCount ?: 1
             _recipeState.value = RecipeState(
                 recipe = recipe,
@@ -52,16 +50,14 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onFavoritesClicked() {
-        val currentState = _recipeState.value ?: return
-        val recipeId = currentState.recipe?.id?.toString() ?: return
-        val application = getApplication<Application>()
-        val favorites = application.getFavorites()
-        val isFavorite = !favorites.remove(recipeId)
-        if (isFavorite) {
-            favorites.add(recipeId)
+        val recipe = _recipeState.value?.recipe ?: return
+        viewModelScope.launch {
+            val isFavorite = repository.toggleFavorite(getApplication<Application>(), recipe)
+            val state = _recipeState.value ?: return@launch
+            if (state.recipe?.id == recipe.id) {
+                _recipeState.value = state.copy(isFavorite = isFavorite)
+            }
         }
-        application.saveFavorites(favorites)
-        _recipeState.value = currentState.copy(isFavorite = isFavorite)
     }
 
     data class RecipeState(
