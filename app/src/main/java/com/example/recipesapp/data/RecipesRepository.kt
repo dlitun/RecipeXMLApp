@@ -1,5 +1,6 @@
 package com.example.recipesapp.data
 
+import android.content.Context
 import android.util.Log
 import com.example.recipesapp.model.Category
 import com.example.recipesapp.model.Recipe
@@ -20,6 +21,13 @@ import kotlin.coroutines.resume
 
 class RecipesRepository {
     suspend fun getCategories(): List<Category>? = execute(apiService.getCategories())
+
+    suspend fun getCategoriesFromCache(context: Context): List<Category> =
+        RecipesDatabase.getInstance(context).categoriesDao().getCategories()
+
+    suspend fun saveCategoriesToCache(context: Context, categories: List<Category>) {
+        RecipesDatabase.getInstance(context).categoriesDao().insertCategories(categories)
+    }
 
     suspend fun getRecipesByCategoryId(categoryId: Int): List<Recipe>? =
         execute(apiService.getRecipesByCategoryId(categoryId))
