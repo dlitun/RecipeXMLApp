@@ -11,12 +11,16 @@ import kotlinx.serialization.SerializationException
 import retrofit2.Call
 import java.io.IOException
 import kotlin.coroutines.resume
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class RecipesRepository(
+@Singleton
+class RecipesRepository @Inject constructor(
     private val apiService: RecipeApiService,
     private val categoriesDao: CategoriesDao,
     private val recipesDao: RecipesDao,
-    private val applicationContext: Context
+    @ApplicationContext private val applicationContext: Context
 ) {
     suspend fun getCategories(): List<Category>? = execute(apiService.getCategories())
 

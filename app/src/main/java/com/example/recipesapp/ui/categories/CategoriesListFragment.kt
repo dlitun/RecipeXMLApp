@@ -7,18 +7,15 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
-import com.example.recipesapp.RecipeApplication
 import com.example.recipesapp.databinding.FragmentListCategoriesBinding
-import com.example.recipesapp.di.CategoriesListViewModelFactory
 import com.example.recipesapp.model.Category
 import com.example.recipesapp.ui.loadWhileResumed
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class CategoriesListFragment : Fragment() {
 
-    private val viewModel: CategoriesListViewModel by viewModels {
-        val application = requireActivity().application as RecipeApplication
-        CategoriesListViewModelFactory(application.appContainer)
-    }
+    private val viewModel: CategoriesListViewModel by viewModels()
 
     private var _binding: FragmentListCategoriesBinding? = null
     private val binding get() = _binding ?: error("FragmentListCategoriesBinding is null")
