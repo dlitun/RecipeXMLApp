@@ -10,14 +10,19 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.bumptech.glide.Glide
 import com.example.recipesapp.R
+import com.example.recipesapp.RecipeApplication
 import com.example.recipesapp.databinding.FragmentRecipesListBinding
+import com.example.recipesapp.di.RecipesListViewModelFactory
 import com.example.recipesapp.ui.loadRecipeImage
 import com.example.recipesapp.ui.loadWhileResumed
 
 class RecipesListFragment : Fragment() {
 
     private val args: RecipesListFragmentArgs by navArgs()
-    private val viewModel: RecipesListViewModel by viewModels()
+    private val viewModel: RecipesListViewModel by viewModels {
+        val application = requireActivity().application as RecipeApplication
+        RecipesListViewModelFactory(application.appContainer)
+    }
 
     private var _binding: FragmentRecipesListBinding? = null
     private val binding get() = _binding ?: error("FragmentRecipesListBinding is null")

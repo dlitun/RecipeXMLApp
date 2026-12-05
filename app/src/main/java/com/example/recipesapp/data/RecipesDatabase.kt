@@ -1,11 +1,8 @@
 package com.example.recipesapp.data
 
-import android.content.Context
 import androidx.room3.Database
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import com.example.recipesapp.model.Category
 
@@ -19,7 +16,7 @@ abstract class RecipesDatabase : RoomDatabase() {
     abstract fun recipesDao(): RecipesDao
 
     companion object {
-        private val MIGRATION_1_2 = Migration(1, 2) { connection ->
+        internal val MIGRATION_1_2 = Migration(1, 2) { connection ->
             connection.execSQL(
                 """
                 CREATE TABLE cached_recipes (
@@ -36,7 +33,7 @@ abstract class RecipesDatabase : RoomDatabase() {
             )
         }
 
-        private val MIGRATION_2_3 = Migration(2, 3) { connection ->
+        internal val MIGRATION_2_3 = Migration(2, 3) { connection ->
             connection.execSQL(
                 """
                 CREATE TABLE saved_recipes (
@@ -50,20 +47,5 @@ abstract class RecipesDatabase : RoomDatabase() {
                 """.trimIndent()
             )
         }
-
-        @Volatile
-        private var instance: RecipesDatabase? = null
-
-        fun getInstance(context: Context): RecipesDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder<RecipesDatabase>(
-                    context.applicationContext,
-                    "recipes.db"
-                )
-                    .setDriver(AndroidSQLiteDriver())
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                    .build()
-                    .also { instance = it }
-            }
     }
 }

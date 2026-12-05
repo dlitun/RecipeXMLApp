@@ -1,7 +1,6 @@
 package com.example.recipesapp.ui.recipes.recipe
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
@@ -13,9 +12,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-class RecipeViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repository = RecipesRepository()
+class RecipeViewModel(
+    private val repository: RecipesRepository
+) : ViewModel() {
     private var loadJob: Job? = null
     private val _loadErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val loadErrors = _loadErrors.asSharedFlow()
@@ -26,12 +25,11 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     fun loadRecipe(recipeId: Int): Job {
         loadJob?.cancel()
         return viewModelScope.launch {
-            val application = getApplication<Application>()
-            val recipe = repository.getRecipeById(application, recipeId)
+            val recipe = repository.getRecipeById(recipeId)
             if (recipe == null) {
                 _loadErrors.tryEmit(Unit)
             }
-            val isFavorite = recipe != null && repository.isFavorite(application, recipeId)
+            val isFavorite = recipe != null && repository.isFavorite(recipeId)
             val portionsCount = _recipeState.value?.portionsCount ?: 1
             _recipeState.value = RecipeState(
                 recipe = recipe,
@@ -52,7 +50,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     fun onFavoritesClicked() {
         val recipe = _recipeState.value?.recipe ?: return
         viewModelScope.launch {
-            val isFavorite = repository.toggleFavorite(getApplication<Application>(), recipe)
+            val isFavorite = repository.toggleFavorite(recipe)
             val state = _recipeState.value ?: return@launch
             if (state.recipe?.id == recipe.id) {
                 _recipeState.value = state.copy(isFavorite = isFavorite)

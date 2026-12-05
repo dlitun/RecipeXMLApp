@@ -13,7 +13,9 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.recipesapp.R
+import com.example.recipesapp.RecipeApplication
 import com.example.recipesapp.databinding.FragmentRecipeBinding
+import com.example.recipesapp.di.RecipeViewModelFactory
 import com.example.recipesapp.ui.loadRecipeImage
 import com.example.recipesapp.ui.loadWhileResumed
 import com.google.android.material.divider.MaterialDividerItemDecoration
@@ -21,7 +23,10 @@ import com.google.android.material.divider.MaterialDividerItemDecoration
 class RecipeFragment : Fragment() {
 
     private val args: RecipeFragmentArgs by navArgs()
-    private val viewModel: RecipeViewModel by viewModels()
+    private val viewModel: RecipeViewModel by viewModels {
+        val application = requireActivity().application as RecipeApplication
+        RecipeViewModelFactory(application.appContainer)
+    }
 
     private var _binding: FragmentRecipeBinding? = null
     private val binding get() = _binding ?: error("FragmentRecipeBinding is null")
