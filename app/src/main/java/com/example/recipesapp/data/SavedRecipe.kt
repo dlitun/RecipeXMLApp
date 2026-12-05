@@ -1,5 +1,6 @@
 package com.example.recipesapp.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
@@ -14,6 +15,7 @@ data class SavedRecipe(
     val ingredients: List<Ingredient>,
     val method: List<String>,
     val imageUrl: String,
+    @ColumnInfo(name = "isFavorite")
     val isFavorite: Boolean
 ) {
     constructor(recipe: Recipe, isFavorite: Boolean) : this(

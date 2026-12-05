@@ -30,7 +30,7 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
             if (pendingIds.isNotEmpty()) {
                 val importedAll = repository.downloadLegacyFavorites(application, pendingIds)
                 updateFavorites(application)
-                if (!importedAll && _state.value?.recipes.isNullOrEmpty()) {
+                if (!importedAll) {
                     _loadErrors.tryEmit(Unit)
                 }
             }
