@@ -34,8 +34,11 @@ class IngredientsAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = dataSet[position]
         holder.binding.tvIngredientTitle.text = item.description
-        val calculatedQuantity = item.quantity.toBigDecimal() * quantity.toBigDecimal()
-        val formattedQuantity = calculatedQuantity.stripTrailingZeros().toPlainString()
+        val formattedQuantity = item.quantity.toBigDecimalOrNull()
+            ?.multiply(quantity.toBigDecimal())
+            ?.stripTrailingZeros()
+            ?.toPlainString()
+            ?: item.quantity
         holder.binding.tvIngredientAmount.text = "$formattedQuantity ${item.unitOfMeasure}"
 
         val resources = holder.itemView.resources
