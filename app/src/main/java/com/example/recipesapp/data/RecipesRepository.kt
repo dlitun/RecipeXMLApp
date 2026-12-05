@@ -3,7 +3,9 @@ package com.example.recipesapp.data
 import android.util.Log
 import com.example.recipesapp.model.Category
 import com.example.recipesapp.model.Recipe
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,10 +33,12 @@ class RecipesRepository {
     }
 
     private suspend fun <T> execute(call: Call<T>): T? =
-        suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation { call.cancel() }
-            if (continuation.isActive) {
-                continuation.resume(executeBlocking(call))
+        withContext(Dispatchers.IO) {
+            suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                if (continuation.isActive) {
+                    continuation.resume(executeBlocking(call))
+                }
             }
         }
 

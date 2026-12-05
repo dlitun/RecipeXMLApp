@@ -6,12 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.model.Category
-import com.example.recipesapp.ui.recipeRequestDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class CategoriesListViewModel : ViewModel() {
     private val repository = RecipesRepository()
@@ -25,7 +23,7 @@ class CategoriesListViewModel : ViewModel() {
     fun loadCategories(): Job {
         loadJob?.cancel()
         return viewModelScope.launch {
-            val categories = withContext(recipeRequestDispatcher) { repository.getCategories() }
+            val categories = repository.getCategories()
             if (categories == null) {
                 _loadErrors.tryEmit(Unit)
                 return@launch

@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.model.Recipe
-import com.example.recipesapp.ui.recipeRequestDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -28,10 +28,10 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
         refreshJob?.cancel()
         return viewModelScope.launch {
             val application = getApplication<Application>()
-            val recipes = withContext(recipeRequestDispatcher) {
-                val recipeIds = application.getFavorites().mapNotNull { it.toIntOrNull() }.toSet()
-                repository.getRecipesByIds(recipeIds)
+            val recipeIds = withContext(Dispatchers.IO) {
+                application.getFavorites().mapNotNull { it.toIntOrNull() }.toSet()
             }
+            val recipes = repository.getRecipesByIds(recipeIds)
             if (recipes == null) {
                 _loadErrors.tryEmit(Unit)
                 return@launch
