@@ -32,6 +32,26 @@ class RecipesRepository {
     suspend fun getRecipesByCategoryId(categoryId: Int): List<Recipe>? =
         execute(apiService.getRecipesByCategoryId(categoryId))
 
+    suspend fun getRecipesFromCache(context: Context, categoryId: Int): List<Recipe> =
+        RecipesDatabase.getInstance(context).recipesDao()
+            .getRecipes(categoryId)
+            .map(CachedRecipe::toRecipe)
+
+    suspend fun saveRecipesToCache(context: Context, categoryId: Int, recipes: List<Recipe>) {
+        val cachedRecipes = recipes.mapIndexed { position, recipe ->
+            CachedRecipe(
+                categoryId = categoryId,
+                recipeId = recipe.id,
+                position = position,
+                title = recipe.title,
+                ingredients = recipe.ingredients,
+                method = recipe.method,
+                imageUrl = recipe.imageUrl
+            )
+        }
+        RecipesDatabase.getInstance(context).recipesDao().replaceRecipes(categoryId, cachedRecipes)
+    }
+
     suspend fun getRecipeById(recipeId: Int): Recipe? = execute(apiService.getRecipeById(recipeId))
 
     suspend fun getRecipesByIds(ids: Set<Int>): List<Recipe>? {
