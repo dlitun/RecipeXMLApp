@@ -10,12 +10,10 @@ import com.example.recipesapp.data.getFavorites
 import com.example.recipesapp.data.recipeImageUrl
 import com.example.recipesapp.data.saveFavorites
 import com.example.recipesapp.model.Recipe
-import com.example.recipesapp.ui.recipeRequestDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class RecipeViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -31,9 +29,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         loadJob?.cancel()
         return viewModelScope.launch {
             val application = getApplication<Application>()
-            val recipe = withContext(recipeRequestDispatcher) {
-                repository.getRecipeById(recipeId)
-            }
+            val recipe = repository.getRecipeById(recipeId)
             if (recipe == null) {
                 _loadErrors.tryEmit(Unit)
             }

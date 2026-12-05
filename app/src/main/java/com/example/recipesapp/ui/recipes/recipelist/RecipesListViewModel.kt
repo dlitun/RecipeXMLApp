@@ -7,12 +7,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.recipesapp.data.RecipesRepository
 import com.example.recipesapp.data.recipeImageUrl
 import com.example.recipesapp.model.Recipe
-import com.example.recipesapp.ui.recipeRequestDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class RecipesListViewModel : ViewModel() {
     private val repository = RecipesRepository()
@@ -26,12 +24,10 @@ class RecipesListViewModel : ViewModel() {
     fun loadRecipes(categoryId: Int?, categoryName: String?, categoryImageFileName: String?): Job {
         loadJob?.cancel()
         return viewModelScope.launch {
-            val recipes = withContext(recipeRequestDispatcher) {
-                if (categoryId == null) {
-                    emptyList()
-                } else {
-                    repository.getRecipesByCategoryId(categoryId)
-                }
+            val recipes = if (categoryId == null) {
+                emptyList()
+            } else {
+                repository.getRecipesByCategoryId(categoryId)
             }
             if (recipes == null) {
                 _loadErrors.tryEmit(Unit)
