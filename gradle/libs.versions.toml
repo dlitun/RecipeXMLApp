@@ -2,6 +2,7 @@
 agp = "9.3.2"
 kotlin = "2.4.20"
 ksp = "2.3.14"
+hilt = "2.61"
 room3 = "3.0.3"
 kotlinxSerialization = "1.7.3"
 okhttp = "4.12.0"
@@ -19,6 +20,8 @@ fragmentKtx = "1.8.5"
 navigation = "2.9.8"
 
 [libraries]
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 androidx-room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room3" }
 androidx-room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room3" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -39,6 +42,7 @@ androidx-fragment-ktx = {group = "androidx.fragment", name = "fragment-ktx", ver
 androidx-navigation-fragment = { group = "androidx.navigation", name = "navigation-fragment", version.ref = "navigation" }
 
 [plugins]
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
