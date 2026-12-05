@@ -1,14 +1,15 @@
 package com.example.recipesapp.ui.categories
 
-import android.graphics.drawable.Drawable
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.recipesapp.R
+import com.example.recipesapp.data.recipeImageUrl
 import com.example.recipesapp.databinding.ItemCategoryBinding
 import com.example.recipesapp.model.Category
+import com.example.recipesapp.ui.loadRecipeImage
 
 class CategoriesListAdapter(
     private val dataSet: List<Category>
@@ -40,15 +41,8 @@ class CategoriesListAdapter(
         holder.binding.tvCategoryTitle.text = item.title
         holder.binding.tvCategoryDescription.text = item.description
 
-        try {
-            val context = holder.itemView.context
-            context.assets.open(item.imageUrl).use { inputStream ->
-                val drawable = Drawable.createFromStream(inputStream, item.imageUrl)
-                holder.binding.ivCategory.setImageDrawable(drawable)
-            }
-        } catch (e: Exception) {
-            Log.e("CategoriesListAdapter", "Error loading image: ${item.imageUrl}", e)
-        }
+        Glide.with(holder.binding.ivCategory)
+            .loadRecipeImage(recipeImageUrl(item.imageUrl), holder.binding.ivCategory)
 
         holder.itemView.setOnClickListener {
             itemClickListener?.onItemClick(item.id)

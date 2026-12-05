@@ -1,14 +1,15 @@
 package com.example.recipesapp.ui.recipes.recipelist
 
-import android.graphics.drawable.Drawable
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.recipesapp.R
+import com.example.recipesapp.data.recipeImageUrl
 import com.example.recipesapp.databinding.ItemRecipeBinding
 import com.example.recipesapp.model.Recipe
+import com.example.recipesapp.ui.loadRecipeImage
 
 class RecipesListAdapter(
 	private val dataSet: List<Recipe>
@@ -39,15 +40,8 @@ class RecipesListAdapter(
 
 		holder.binding.tvRecipeTitle.text = item.title
 
-		try {
-			val context = holder.itemView.context
-			context.assets.open(item.imageUrl).use { inputStream ->
-				val drawable = Drawable.createFromStream(inputStream, item.imageUrl)
-				holder.binding.ivRecipe.setImageDrawable(drawable)
-			}
-		} catch (e: Exception) {
-			Log.e("RecipesListAdapter", "Error loading image: ${item.imageUrl}", e)
-		}
+		Glide.with(holder.binding.ivRecipe)
+			.loadRecipeImage(recipeImageUrl(item.imageUrl), holder.binding.ivRecipe)
 
 		holder.itemView.setOnClickListener {
 			itemClickListener?.onItemClick(item.id)

@@ -11,8 +11,10 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.recipesapp.R
 import com.example.recipesapp.databinding.FragmentRecipeBinding
+import com.example.recipesapp.ui.loadRecipeImage
 import com.example.recipesapp.ui.loadWhileResumed
 import com.google.android.material.divider.MaterialDividerItemDecoration
 
@@ -64,12 +66,13 @@ class RecipeFragment : Fragment() {
             methodAdapter.dataSet = recipe?.method.orEmpty()
             binding.tvHeaderTitle.isVisible = !state.isLoading
             if (recipe == null) {
+                Glide.with(this).clear(binding.ivHeader)
                 binding.tvHeaderTitle.setText(R.string.recipe_unavailable)
                 return@observe
             }
 
             binding.tvHeaderTitle.text = recipe.title
-            binding.ivHeader.setImageDrawable(state.recipeImage)
+            Glide.with(this).loadRecipeImage(state.recipeImageUrl, binding.ivHeader)
             binding.tvPortionsCount.text = state.portionsCount.toString()
             portionsSeekBar.progress = state.portionsCount
             ingredientsAdapter.updateIngredients(state.portionsCount)
@@ -117,6 +120,7 @@ class RecipeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        Glide.with(this).clear(binding.ivHeader)
         super.onDestroyView()
         _binding = null
     }
